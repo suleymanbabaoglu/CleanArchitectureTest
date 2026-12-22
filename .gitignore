@@ -1,1 +1,139 @@
-/.vs
+# ---------- Build output ----------
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+[Aa]rtifacts/
+[Pp]ublish/
+*.binlog
+msbuild.log
+msbuild.err
+msbuild.wrn
+
+# ---------- Visual Studio ----------
+.vs/
+*.user
+*.userosscache
+*.suo
+*.rsuser
+*.userprefs
+*.sln.docstates
+*.VisualStudio.*
+*.cachefile
+*.dbmdl
+*.jfm
+*.pidb
+*.svclog
+*.scc
+_UpgradeReport_Files/
+Backup*/
+UpgradeLog*.XML
+UpgradeLog*.htm
+~$*
+*~
+Generated\ Files/
+
+# Publish profiles (may contain credentials)
+*.pubxml
+*.pubxml.user
+*.publishproj
+*.azurePubxml
+PublishScripts/
+
+# ---------- VS Code ----------
+# Shared workspace files stay tracked, everything else is ignored
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/*.code-snippets
+*.code-workspace
+.history/
+.ionide/
+*.vsix
+
+# ---------- ReSharper / Rider ----------
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+.idea/
+
+# ---------- NuGet ----------
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+*.nuget.props
+*.nuget.targets
+project.lock.json
+.nuget/
+
+# ---------- Tests and coverage ----------
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+coverage*.json
+coverage*.xml
+coverage*.info
+[Cc]overage[Rr]eport/
+*.received.*
+BenchmarkDotNet.Artifacts/
+StrykerOutput/
+
+# ---------- Profiling and diagnostics ----------
+*.psess
+*.vsp
+*.vspx
+*.sap
+*.diagsession
+*.nettrace
+*.gcdump
+*.dmp
+
+# ---------- Logs and temp files ----------
+[Ll]ogs/
+*.log
+*.tmp
+*.tmp_proj
+*.temp
+*.cache
+*.bak
+*.swp
+*.pid
+
+# ---------- Local databases ----------
+*.mdf
+*.ldf
+*.ndf
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ---------- Secrets and local configuration ----------
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.Local.json
+appsettings.*.Local.json
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+
+# ---------- Web / Node (if a client app is added) ----------
+node_modules/
+.sass-cache/
+
+# ---------- Operating system ----------
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
