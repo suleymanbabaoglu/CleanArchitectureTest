@@ -1,1 +1,14 @@
-<Solution />
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/core/">
+    <Project Path="CAT.Application/CAT.Application.csproj" Id="f0894211-b3c4-4c03-838b-aa3540d843cd" />
+    <Project Path="CAT.Domain/CAT.Domain.csproj" Id="f6ede803-5547-478e-9fc6-b80a8a18b799" />
+  </Folder>
+  <Folder Name="/src/infrastructure/">
+    <Project Path="CAT.Persistence/CAT.Persistence.csproj" Id="4729e7be-8222-4e47-a978-4ae220b7a886" />
+  </Folder>
+  <Folder Name="/src/presentation/">
+    <Project Path="CAT.API/CAT.API.csproj" Id="c880cccc-e620-4454-9809-bcf2cfd8bbec" />
+  </Folder>
+  <Folder Name="/test/" />
+</Solution>
