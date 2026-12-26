@@ -1,20 +1,25 @@
 ﻿using AutoMapper;
+using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Features.Categories.CreateUseCase;
 using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Categories.UpdateUseCase;
+using CAT.Application.Features.Products.Dto;
 using CAT.Domain.Entities;
 using System.Net;
 
 namespace CAT.Application.Features.Categories
 {
-    public class CategoryService(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, IMapper mapper) : ICategoryService
+    public class CategoryService(ICategoryRepository categoryRepository, IUnitOfWork unitOfWork, IMapper mapper, ICacheService cacheService) : ICategoryService
     {
         private readonly ICategoryRepository _categoryRepository = categoryRepository;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IMapper _mapper = mapper;
+        private readonly ICacheService _cacheService = cacheService;
 
-        public async Task<ServiceResult<Guid>> CreateAsync(CreateRequest createRequest)
+        private const string CategoryListCacheKey = "CategoryListCacheKey";
+
+        public async Task<ServiceResult<Guid>> CreateAsync(CreateCategoryRequest createRequest)
         {
             var anyProductWithSameName = await _categoryRepository.AnyAsync(c => c.Name == createRequest.Name);
 
@@ -46,8 +51,19 @@ namespace CAT.Application.Features.Categories
 
         public async Task<ServiceResult<List<CategoryDto>>> GetAllListAsync()
         {
+            var ct = new CancellationToken();
+
+            if (await _cacheService.IsAddedAsync(CategoryListCacheKey, ct))
+            {
+                var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CategoryListCacheKey, ct);
+                return ServiceResult<List<CategoryDto>>.Success(cachedCategories);
+            }
+
             var categories = await _categoryRepository.GetAllAsync();
             var categoryDtos = _mapper.Map<List<CategoryDto>>(categories);
+
+            await _cacheService.AddAsync(CategoryListCacheKey, categoryDtos, ct, TimeSpan.FromMinutes(10));
+
             return ServiceResult<List<CategoryDto>>.Success(categoryDtos);
         }
 
@@ -84,7 +100,7 @@ namespace CAT.Application.Features.Categories
             return ServiceResult<List<CategoryWithProductsDto>>.Success(categoriesWithProducts);
         }
 
-        public async Task<ServiceResult> UpdateAsync(Guid categoryId, UpdateRequest updateRequest)
+        public async Task<ServiceResult> UpdateAsync(Guid categoryId, UpdateCategoryRequest updateRequest)
         {
             var isCategoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId);
 

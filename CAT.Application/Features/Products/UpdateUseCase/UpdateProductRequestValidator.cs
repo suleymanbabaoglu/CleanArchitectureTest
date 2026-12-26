@@ -2,9 +2,9 @@
 
 namespace CAT.Application.Features.Products.UpdateUseCase
 {
-    public class UpdateRequestValidator : AbstractValidator<UpdateRequest>
+    public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequest>
     {
-        public UpdateRequestValidator()
+        public UpdateProductRequestValidator()
         {
             RuleFor(x => x.Name)
                 .NotEmpty().WithMessage("Name is required.")

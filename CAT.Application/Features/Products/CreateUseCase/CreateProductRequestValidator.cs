@@ -3,11 +3,11 @@ using FluentValidation;
 
 namespace CAT.Application.Features.Products.CreateUseCase
 {
-    public class CreateRequestValidator : AbstractValidator<CreateRequest>
+    public class CreateProductRequestValidator : AbstractValidator<CreateProductRequest>
     {
         private readonly IProductRepository _productRepository;
 
-        public CreateRequestValidator(IProductRepository productRepository)
+        public CreateProductRequestValidator(IProductRepository productRepository)
         {
             _productRepository = productRepository;
 

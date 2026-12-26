@@ -1,3 +1,3 @@
 ﻿namespace CAT.Application.Features.Categories.UpdateUseCase;
 
-public record UpdateRequest(string Name);
+public record UpdateCategoryRequest(string Name);

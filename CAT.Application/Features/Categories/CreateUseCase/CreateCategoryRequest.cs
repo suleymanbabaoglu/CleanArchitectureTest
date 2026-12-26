@@ -1,3 +1,3 @@
 ﻿namespace CAT.Application.Features.Categories.CreateUseCase;
 
-public record CreateRequest(string Name);
+public record CreateCategoryRequest(string Name);

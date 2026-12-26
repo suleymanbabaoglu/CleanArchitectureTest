@@ -11,8 +11,8 @@ namespace CAT.Application.Features.Products
         Task<ServiceResult<ProductDto?>> GetByIdAsync(Guid id);
         Task<ServiceResult<List<ProductDto>>> GetAllListAsync();
         Task<ServiceResult<List<ProductDto>>> GetPagedListAsync(int page, int pageSize);
-        Task<ServiceResult<CreateResponse>> CreateAsync(CreateRequest createRequest);
-        Task<ServiceResult> UpdateAsync(Guid id, UpdateRequest updateRequest);
+        Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest);
+        Task<ServiceResult> UpdateAsync(Guid id, UpdateProductRequest updateRequest);
         Task<ServiceResult> UpdateStockAsync(Guid id, UpdateStockRequest updateStockRequest);
         Task<ServiceResult> DeleteAsync(Guid id);        
     }

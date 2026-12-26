@@ -1,32 +1,43 @@
 ﻿using AutoMapper;
+using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
+using CAT.Application.Contracts.ServiceBus;
 using CAT.Application.Features.Products.CreateUseCase;
 using CAT.Application.Features.Products.Dto;
 using CAT.Application.Features.Products.UpdateStockUseCase;
 using CAT.Application.Features.Products.UpdateUseCase;
 using CAT.Domain.Entities;
+using CAT.Domain.Events;
 using System.Net;
 
 namespace CAT.Application.Features.Products
 {
-    public class ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork, IMapper mapper) : IProductService
+    public class ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork, IMapper mapper, ICacheService cacheService, IServiceBus serviceBus) : IProductService
     {
         private readonly IProductRepository _productRepository = productRepository;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IMapper _mapper = mapper;
+        private readonly ICacheService _cacheService = cacheService;
+        private readonly IServiceBus _serviceBus = serviceBus;
 
-        public async Task<ServiceResult<CreateResponse>> CreateAsync(CreateRequest createRequest)
+        private const string ProductListCacheKey = "ProductListCacheKey";
+
+        public async Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest)
         {
             var anyProductWithSameName = await _productRepository.AnyAsync(p => p.Name == createRequest.Name);
 
             if (anyProductWithSameName)
             {
-                return ServiceResult<CreateResponse>.Fail($"Product with name '{createRequest.Name}' already exists.", HttpStatusCode.Conflict);
+                return ServiceResult<CreateProductResponse>.Fail($"Product with name '{createRequest.Name}' already exists.", HttpStatusCode.Conflict);
             }
 
             var product = _mapper.Map<Product>(createRequest);
+            await _productRepository.AddAsync(product);
             await _unitOfWork.SaveChangesAsync();
-            return ServiceResult<CreateResponse>.SuccessAsCreated(new CreateResponse(product.Id), $"/api/products/{product.Id}");
+
+            await _serviceBus.PublishAsync(new ProductAddedEvent(product.Id, product.Name, product.Price));
+
+            return ServiceResult<CreateProductResponse>.SuccessAsCreated(new CreateProductResponse(product.Id), $"/api/products/{product.Id}");
         }
 
         public async Task<ServiceResult> DeleteAsync(Guid id)
@@ -45,8 +56,19 @@ namespace CAT.Application.Features.Products
 
         public async Task<ServiceResult<List<ProductDto>>> GetAllListAsync()
         {
+            var ct = new CancellationToken();
+
+            if (await _cacheService.IsAddedAsync(ProductListCacheKey, ct))
+            {
+                var cachedProducts = await _cacheService.GetAsync<List<ProductDto>>(ProductListCacheKey, ct);
+                return ServiceResult<List<ProductDto>>.Success(cachedProducts);
+            }
+
+
             var products = await _productRepository.GetAllAsync();
             var productDtos = _mapper.Map<List<ProductDto>>(products);
+
+            await _cacheService.AddAsync(ProductListCacheKey, productDtos, ct, TimeSpan.FromMinutes(10));
 
             return ServiceResult<List<ProductDto>>.Success(productDtos);
         }
@@ -84,7 +106,7 @@ namespace CAT.Application.Features.Products
             };
         }
 
-        public async Task<ServiceResult> UpdateAsync(Guid id, UpdateRequest updateRequest)
+        public async Task<ServiceResult> UpdateAsync(Guid id, UpdateProductRequest updateRequest)
         {
             var isProductNameExists = await _productRepository.AnyAsync(p => p.Name == updateRequest.Name && p.Id != id);
 

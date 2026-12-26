@@ -10,8 +10,8 @@ namespace CAT.Application.Features.Categories
         Task<ServiceResult<List<CategoryWithProductsDto>>> GetCategoryWithProductsAsync();
         Task<ServiceResult<List<CategoryDto>>> GetAllListAsync();
         Task<ServiceResult<CategoryDto>> GetByIdAsync(Guid categoryId);
-        Task<ServiceResult<Guid>> CreateAsync(CreateRequest createRequest);
-        Task<ServiceResult> UpdateAsync(Guid categoryId, UpdateRequest updateRequest);
+        Task<ServiceResult<Guid>> CreateAsync(CreateCategoryRequest createRequest);
+        Task<ServiceResult> UpdateAsync(Guid categoryId, UpdateCategoryRequest updateRequest);
         Task<ServiceResult> DeleteAsync(Guid categoryId);
     }
 }
