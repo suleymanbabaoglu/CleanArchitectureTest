@@ -1,6 +1,6 @@
-@CAT.API_HostAddress = http://localhost:5033
+@CAT.API_HostAddress = http://localhost:5083
 
-GET {{CAT.API_HostAddress}}/
+GET {{CAT.API_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
