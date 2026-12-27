@@ -10,7 +10,6 @@ namespace CAT.API.ExceptionHandlers
             if (exception is CriticalException)
             {
                 Console.WriteLine($"Critical exception occurred: {exception.Message}");
-                return new ValueTask<bool>(true);
             }
 
             return new ValueTask<bool>(false);

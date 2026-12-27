@@ -6,8 +6,8 @@ namespace CAT.API.Extensions
     {
         public static IServiceCollection AddExceptionHandlerExt(this IServiceCollection services)
         {
-            services.AddExceptionHandler<GlobalExceptionHandler>();
             services.AddExceptionHandler<CriciticalExceptionHandler>();
+            services.AddExceptionHandler<GlobalExceptionHandler>();
 
             return services;
         }

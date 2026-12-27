@@ -26,6 +26,12 @@ namespace CAT.API.Controllers
         [HttpPatch("{id}/stock")]
         public async Task<IActionResult> UpdateStock(Guid id, UpdateStockRequest updateStockRequest) => CreateActionResult(await productService.UpdateStockAsync(id, updateStockRequest));
 
+        [HttpPatch("{id}/stock/increase")]
+        public async Task<IActionResult> IncreaseStock(Guid id, [FromBody] int quantity) => CreateActionResult(await productService.IncreaseStockAsync(id, quantity));
+        
+        [HttpPatch("{id}/stock/decrease")]
+        public async Task<IActionResult> DecreaseStock(Guid id, [FromBody] int quantity) => CreateActionResult(await productService.DecreaseStockAsync(id, quantity));
+        
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(Guid id) => CreateActionResult(await productService.DeleteAsync(id));
     }

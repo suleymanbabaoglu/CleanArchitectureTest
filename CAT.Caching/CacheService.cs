@@ -6,15 +6,15 @@ namespace CAT.Caching
 {
     public class CacheService(IDistributedCache distributedCache) : ICacheService
     {
-        public Task<T> AddAsync<T>(string cacheKey, T value, CancellationToken ct, TimeSpan? absoluteExpireTime = null, TimeSpan? unusedExpireTime = null)
+        public async Task<T> AddAsync<T>(string cacheKey, T value, CancellationToken ct, TimeSpan? absoluteExpireTime = null, TimeSpan? unusedExpireTime = null)
         {
-            distributedCache.SetStringAsync(cacheKey, JsonSerializer.Serialize(value), new DistributedCacheEntryOptions
+            await distributedCache.SetStringAsync(cacheKey, JsonSerializer.Serialize(value), new DistributedCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = absoluteExpireTime ?? TimeSpan.FromMinutes(60),
                 SlidingExpiration = unusedExpireTime ?? TimeSpan.FromMinutes(30)
             }, ct);
 
-            return Task.FromResult(value);
+            return value;
         }
 
         public async Task<T?> GetAsync<T>(string cacheKey, CancellationToken ct = default)
@@ -23,19 +23,19 @@ namespace CAT.Caching
             return json is null ? default : JsonSerializer.Deserialize<T>(json);
         }
 
-        public Task<bool> IsAddedAsync(string cacheKey, CancellationToken ct = default)
+        public async Task<bool> IsAddedAsync(string cacheKey, CancellationToken ct = default)
         {
-            var data = distributedCache.GetStringAsync(cacheKey, ct);
-            return Task.FromResult(data.Result != null);
+            var data = await distributedCache.GetStringAsync(cacheKey, ct);
+            return data != null;
         }
 
-        public Task<bool> RemoveAsync(string cacheKey, CancellationToken ct = default)
+        public async Task<bool> RemoveAsync(string cacheKey, CancellationToken ct = default)
         {
-            var data = distributedCache.GetStringAsync(cacheKey, ct);
-            if (data == null) return Task.FromResult(false);
+            var data = await distributedCache.GetStringAsync(cacheKey, ct);
+            if (data == null) return false;
 
-            distributedCache.Remove(cacheKey);
-            return Task.FromResult(true);
+            await distributedCache.RemoveAsync(cacheKey, ct);
+            return true;
         }
     }
 }

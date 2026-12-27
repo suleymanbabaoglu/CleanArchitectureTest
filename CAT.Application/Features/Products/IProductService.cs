@@ -14,6 +14,8 @@ namespace CAT.Application.Features.Products
         Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest);
         Task<ServiceResult> UpdateAsync(Guid id, UpdateProductRequest updateRequest);
         Task<ServiceResult> UpdateStockAsync(Guid id, UpdateStockRequest updateStockRequest);
+        Task<ServiceResult> IncreaseStockAsync(Guid id, int quantity);
+        Task<ServiceResult> DecreaseStockAsync(Guid id, int quantity);
         Task<ServiceResult> DeleteAsync(Guid id);        
     }
 }

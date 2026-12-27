@@ -1,4 +1,3 @@
-using CAT.API.ExceptionHandlers;
 using CAT.Caching;
 using CAT.Application.Contracts.Caching;
 using Microsoft.Extensions.Configuration;
@@ -18,9 +17,6 @@ namespace CAT.API.Extensions
             
             services.AddScoped<ICacheService, CacheService>();
             
-            services.AddExceptionHandler<GlobalExceptionHandler>();
-            services.AddExceptionHandler<CriciticalExceptionHandler>();
-
             return services;
         }
     }

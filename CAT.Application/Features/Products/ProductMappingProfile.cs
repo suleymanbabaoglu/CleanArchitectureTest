@@ -10,9 +10,15 @@ namespace CAT.Application.Features.Products
     {
         public ProductMappingProfile()
         {
-            CreateMap<Product, ProductDto>().ReverseMap();
-            CreateMap<CreateProductRequest, Product>().ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.ToLowerInvariant()));
-            CreateMap<UpdateProductRequest, Product>().ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.ToLowerInvariant()));
+            CreateMap<Product, ProductDto>();
+            CreateMap<CreateProductRequest, Product>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.ToLowerInvariant()))
+                .ForMember(dest => dest.Stock, opt => opt.Ignore())
+                .AfterMap((src, dest) => dest.SetStock(src.Stock));
+            CreateMap<UpdateProductRequest, Product>()
+                .ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name.ToLowerInvariant()))
+                .ForMember(dest => dest.Stock, opt => opt.Ignore())
+                .AfterMap((src, dest) => dest.SetStock(src.Stock));
         }
     }
 }

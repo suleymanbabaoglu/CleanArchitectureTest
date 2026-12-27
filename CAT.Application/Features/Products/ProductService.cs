@@ -8,22 +8,34 @@ using CAT.Application.Features.Products.UpdateStockUseCase;
 using CAT.Application.Features.Products.UpdateUseCase;
 using CAT.Domain.Entities;
 using CAT.Domain.Events;
+using CAT.Domain.Exceptions;
+using FluentValidation;
+using FluentValidation.Results;
 using System.Net;
 
 namespace CAT.Application.Features.Products
 {
-    public class ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork, IMapper mapper, ICacheService cacheService, IServiceBus serviceBus) : IProductService
+    public class ProductService(IProductRepository productRepository, IUnitOfWork unitOfWork, IMapper mapper, ICacheService cacheService, IServiceBus serviceBus, IValidator<CreateProductRequest> createValidator, IValidator<UpdateProductRequest> updateValidator) : IProductService
     {
         private readonly IProductRepository _productRepository = productRepository;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IMapper _mapper = mapper;
         private readonly ICacheService _cacheService = cacheService;
         private readonly IServiceBus _serviceBus = serviceBus;
+        private readonly IValidator<CreateProductRequest> _createProductValidator = createValidator;
+        private readonly IValidator<UpdateProductRequest> _updateProductValidator = updateValidator;
 
         private const string ProductListCacheKey = "ProductListCacheKey";
 
         public async Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest)
         {
+            var validateResult = await _createProductValidator.ValidateAsync(createRequest);
+
+            if (!validateResult.IsValid)
+            {
+                return ServiceResult<CreateProductResponse>.Fail(GetErrorMessages(validateResult));
+            }
+
             var anyProductWithSameName = await _productRepository.AnyAsync(p => p.Name == createRequest.Name);
 
             if (anyProductWithSameName)
@@ -34,7 +46,7 @@ namespace CAT.Application.Features.Products
             var product = _mapper.Map<Product>(createRequest);
             await _productRepository.AddAsync(product);
             await _unitOfWork.SaveChangesAsync();
-
+            await ClearProductListCacheAsync();
             await _serviceBus.PublishAsync(new ProductAddedEvent(product.Id, product.Name, product.Price));
 
             return ServiceResult<CreateProductResponse>.SuccessAsCreated(new CreateProductResponse(product.Id), $"/api/products/{product.Id}");
@@ -51,6 +63,9 @@ namespace CAT.Application.Features.Products
 
             _productRepository.Delete(product);
             await _unitOfWork.SaveChangesAsync();
+
+            await ClearProductListCacheAsync();
+
             return ServiceResult.Success(HttpStatusCode.NoContent);
         }
 
@@ -108,6 +123,18 @@ namespace CAT.Application.Features.Products
 
         public async Task<ServiceResult> UpdateAsync(Guid id, UpdateProductRequest updateRequest)
         {
+            var validateResult = await _updateProductValidator.ValidateAsync(updateRequest);
+
+            if (!validateResult.IsValid)
+            {
+                return ServiceResult.Fail(GetErrorMessages(validateResult));
+            }
+
+            if (!await _productRepository.AnyAsync(id))
+            {
+                return ServiceResult.Fail($"Product with id '{id}' not found.", HttpStatusCode.NotFound);
+            }
+
             var isProductNameExists = await _productRepository.AnyAsync(p => p.Name == updateRequest.Name && p.Id != id);
 
             if (isProductNameExists)
@@ -121,11 +148,15 @@ namespace CAT.Application.Features.Products
             _productRepository.Update(product);
             await _unitOfWork.SaveChangesAsync();
 
+            await ClearProductListCacheAsync();
+
             return ServiceResult.Success(HttpStatusCode.NoContent);
         }
 
         public async Task<ServiceResult> UpdateStockAsync(Guid id, UpdateStockRequest updateStockRequest)
         {
+            if (updateStockRequest.Quantity < 0) return ServiceResult.Fail("Quantity should be 0 or greater than 0");
+
             var product = await _productRepository.GetByIdAsync(id);
 
             if (product is null)
@@ -133,12 +164,64 @@ namespace CAT.Application.Features.Products
                 return ServiceResult.Fail($"Product with id '{id}' not found.", HttpStatusCode.NotFound);
             }
 
-            product.Stock = updateStockRequest.Quantity;
+            product.SetStock(updateStockRequest.Quantity);
 
             _productRepository.Update(product);
             await _unitOfWork.SaveChangesAsync();
 
+            await ClearProductListCacheAsync();
+
             return ServiceResult.Success(HttpStatusCode.NoContent);
         }
+
+        public async Task<ServiceResult> IncreaseStockAsync(Guid id, int quantity)
+        {
+            if (quantity <= 0) return ServiceResult.Fail("Quantity should be greater than 0");
+
+            var product = await _productRepository.GetByIdAsync(id);
+
+            if (product is null) return ServiceResult.Fail("Product not found", HttpStatusCode.NotFound);
+
+            product.IncreaseStock(quantity);
+
+            _productRepository.Update(product);
+
+            await _unitOfWork.SaveChangesAsync();
+
+            await ClearProductListCacheAsync();
+
+            return ServiceResult.Success(HttpStatusCode.NoContent);
+        }
+
+        public async Task<ServiceResult> DecreaseStockAsync(Guid id, int quantity)
+        {
+            if (quantity <= 0) return ServiceResult.Fail("Quantity should be greater than 0");
+
+            var product = await _productRepository.GetByIdAsync(id);
+
+            if (product is null) return ServiceResult.Fail("Product not found", HttpStatusCode.NotFound);
+
+            try
+            {
+                product.DecreaseStock(quantity);
+            }
+            catch (InsufficientStockException ex)
+            {
+                return ServiceResult.Fail(ex.Message, HttpStatusCode.Conflict);
+            }
+
+            _productRepository.Update(product);
+
+            await _unitOfWork.SaveChangesAsync();
+
+            await ClearProductListCacheAsync();
+
+            return ServiceResult.Success(HttpStatusCode.NoContent);
+        }
+
+        private static List<string> GetErrorMessages(ValidationResult result) =>
+            result.Errors.Select(e => e.ErrorMessage).ToList();
+
+        private Task ClearProductListCacheAsync() => _cacheService.RemoveAsync(ProductListCacheKey, CancellationToken.None);
     }
 }
