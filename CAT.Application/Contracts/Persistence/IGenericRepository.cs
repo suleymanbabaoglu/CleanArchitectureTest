@@ -5,8 +5,7 @@ namespace CAT.Application.Contracts.Persistence
     {
         Task<bool> AnyAsync(TId id);
         Task<List<T>> GetAllAsync();
-        Task<List<T>> GetAllPagedAsync(int page, int pageSize);
-        IQueryable<T> Where(Expression<Func<T, bool>> predicate);
+        Task<List<T>> GetAllPagedAsync(int page, int pageSize);        
         Task<bool> AnyAsync(Expression<Func<T, bool>> predicate);
         ValueTask<T?> GetByIdAsync(Guid id);
         ValueTask AddAsync(T entity);

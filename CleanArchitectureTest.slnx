@@ -15,6 +15,7 @@
   <Folder Name="/test/">
     <Project Path="CAT.API.Tests/CAT.API.Tests.csproj" Id="f0a39223-0575-4c04-a535-f4afcb20b9ca" />
     <Project Path="CAT.Application.Tests/CAT.Application.Tests.csproj" />
+    <Project Path="CAT.Architecture.Tests/CAT.Architecture.Tests.csproj" Id="a74e45f1-46d8-4427-be3b-c7526d15aeae" />
     <Project Path="CAT.Caching.Tests/CAT.Caching.Tests.csproj" />
     <Project Path="CAT.Domain.Tests/CAT.Domain.Tests.csproj" Id="0838740f-3b11-4b2a-9522-6196beb22118" />
   </Folder>

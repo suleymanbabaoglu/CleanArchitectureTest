@@ -24,8 +24,6 @@ namespace CAT.Persistence
 
         public ValueTask<T?> GetByIdAsync(Guid id) => _dbSet.FindAsync(id);
         
-        public void Update(T entity) => _dbSet.Update(entity);
-
-        public IQueryable<T> Where(Expression<Func<T, bool>> predicate) => _dbSet.Where(predicate).AsNoTracking();
+        public void Update(T entity) => _dbSet.Update(entity);        
     }
 }
