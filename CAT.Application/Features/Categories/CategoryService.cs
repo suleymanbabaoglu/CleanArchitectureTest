@@ -18,6 +18,7 @@ namespace CAT.Application.Features.Categories
         private readonly ICacheService _cacheService = cacheService;
 
         private const string CategoryListCacheKey = "CategoryListCacheKey";
+        private Task ClearCategoryListCacheAsync() => _cacheService.RemoveAsync(CategoryListCacheKey, CancellationToken.None);
 
         public async Task<ServiceResult<Guid>> CreateAsync(CreateCategoryRequest createRequest)
         {
@@ -31,7 +32,7 @@ namespace CAT.Application.Features.Categories
             var category = _mapper.Map<Category>(createRequest);
             await _categoryRepository.AddAsync(category);
             await _unitOfWork.SaveChangesAsync();
-
+            await ClearCategoryListCacheAsync();
             return ServiceResult<Guid>.SuccessAsCreated(category.Id, $"api/categories/{category.Id}");
         }
 
@@ -40,12 +41,12 @@ namespace CAT.Application.Features.Categories
             var category = await _categoryRepository.GetByIdAsync(categoryId);
             if (category is null)
             {
-                return ServiceResult.Fail("Category not found");
+                return ServiceResult.Fail("Category not found", HttpStatusCode.NotFound);
             }
 
             _categoryRepository.Delete(category);
             await _unitOfWork.SaveChangesAsync();
-
+            await ClearCategoryListCacheAsync();
             return ServiceResult.Success();
         }
 
@@ -73,7 +74,7 @@ namespace CAT.Application.Features.Categories
 
             if (category is null)
             {
-                return ServiceResult<CategoryDto>.Fail("Category not found");
+                return ServiceResult<CategoryDto>.Fail("Category not found", HttpStatusCode.NotFound);
             }
 
             var categoryDto = _mapper.Map<CategoryDto>(category);
@@ -85,7 +86,7 @@ namespace CAT.Application.Features.Categories
             var category = await _categoryRepository.GetCategoryWithProductsAsync(categoryId);
             if (category is null)
             {
-                return ServiceResult<CategoryWithProductsDto>.Fail("Category not found");
+                return ServiceResult<CategoryWithProductsDto>.Fail("Category not found", HttpStatusCode.NotFound);
             }
 
             var categoryWithProducts = _mapper.Map<CategoryWithProductsDto>(category);
@@ -104,9 +105,9 @@ namespace CAT.Application.Features.Categories
         {
             var isCategoryExists = await _categoryRepository.AnyAsync(c => c.Id == categoryId);
 
-            if (isCategoryExists)
+            if (!isCategoryExists)
             {
-                return ServiceResult.Fail("Category is already exists", HttpStatusCode.Conflict);
+                return ServiceResult.Fail("Category not found", HttpStatusCode.NotFound);
             }
 
             var category = _mapper.Map<Category>(updateRequest);
@@ -114,7 +115,7 @@ namespace CAT.Application.Features.Categories
 
             _categoryRepository.Update(category);
             await _unitOfWork.SaveChangesAsync();
-
+            await ClearCategoryListCacheAsync();
             return ServiceResult.Success(HttpStatusCode.NoContent);
         }
     }
