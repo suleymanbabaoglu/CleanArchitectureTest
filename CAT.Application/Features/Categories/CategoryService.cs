@@ -60,7 +60,7 @@ namespace CAT.Application.Features.Categories
                 return ServiceResult<List<CategoryDto>>.Success(cachedCategories);
             }
 
-            var categories = await _categoryRepository.GetAllAsync();
+            var categories = await _categoryRepository.GetAllAsync(ct);
             var categoryDtos = _mapper.Map<List<CategoryDto>>(categories);
 
             await _cacheService.AddAsync(CategoryListCacheKey, categoryDtos, ct, TimeSpan.FromMinutes(10));

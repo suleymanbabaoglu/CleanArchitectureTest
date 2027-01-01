@@ -9,8 +9,8 @@ namespace CAT.Application.Features.Products
     {
         Task<ServiceResult<List<ProductDto>>> GetTopPriceProductsAsync(int count);
         Task<ServiceResult<ProductDto?>> GetByIdAsync(Guid id);
-        Task<ServiceResult<List<ProductDto>>> GetAllListAsync();
-        Task<ServiceResult<List<ProductDto>>> GetPagedListAsync(int page, int pageSize);
+        Task<ServiceResult<List<ProductDto>>> GetAllListAsync(CancellationToken ct);
+        Task<ServiceResult<List<ProductDto>>> GetPagedListAsync(int page, int pageSize, CancellationToken ct);
         Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest);
         Task<ServiceResult> UpdateAsync(Guid id, UpdateProductRequest updateRequest);
         Task<ServiceResult> UpdateStockAsync(Guid id, UpdateStockRequest updateStockRequest);

@@ -388,7 +388,7 @@ public class ProductServiceTests
         _mapper.Map<List<ProductDto>>(Arg.Any<object>()).Returns(dtos);
 
         // Act
-        var result = await _sut.GetAllListAsync();
+        var result = await _sut.GetAllListAsync(CancellationToken.None);
 
         // Assert
         Assert.Same(dtos, result.Data);
@@ -412,10 +412,43 @@ public class ProductServiceTests
         _mapper.Map<List<ProductDto>>(Arg.Any<object>()).Returns(dtos);
 
         // Act
-        var result = await _sut.GetAllListAsync();
+        var result = await _sut.GetAllListAsync(CancellationToken.None);
 
         // Assert
         Assert.Same(cached, result.Data);
-        await _repository.DidNotReceive().GetAllAsync();
+        await _repository.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetAllListAsync_WhenCacheHasList_PassesTokenToCacheRead()
+    {
+        // Arrange 
+        _cacheService.GetAsync<List<ProductDto>>("ProductListCacheKey", Arg.Any<CancellationToken>())
+     .Returns(new List<ProductDto>());
+        using var cts = new CancellationTokenSource();
+
+        // Act
+        var result = await _sut.GetAllListAsync(cts.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, result.Status);
+        await _cacheService.Received(1).GetAsync<List<ProductDto>>("ProductListCacheKey", cts.Token);
+    }
+
+    [Fact]
+    public async Task GetAllListAsync_WhenCacheHasNoList_PassesTokenToRepositoryAndCacheWrite()
+    {
+        // Arrange 
+        _cacheService.GetAsync<List<ProductDto>>("ProductListCacheKey", Arg.Any<CancellationToken>())
+     .Returns((List<ProductDto>?)null);
+        using var cts = new CancellationTokenSource();
+
+        // Act
+        var result = await _sut.GetAllListAsync(cts.Token);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, result.Status);
+        await _repository.Received(1).GetAllAsync(cts.Token);
+        await _cacheService.Received(1).AddAsync("ProductListCacheKey", Arg.Any<List<ProductDto>>(), cts.Token, Arg.Any<TimeSpan>());
     }
 }

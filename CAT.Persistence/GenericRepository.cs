@@ -18,12 +18,12 @@ namespace CAT.Persistence
 
         public void Delete(T entity) => _dbSet.Remove(entity);
 
-        public Task<List<T>> GetAllAsync() => _dbSet.ToListAsync();
+        public Task<List<T>> GetAllAsync(CancellationToken ct) => _dbSet.ToListAsync(ct);
 
-        public Task<List<T>> GetAllPagedAsync(int page, int pageSize) => _dbSet.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        public Task<List<T>> GetAllPagedAsync(int page, int pageSize, CancellationToken ct) => _dbSet.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 
         public ValueTask<T?> GetByIdAsync(Guid id) => _dbSet.FindAsync(id);
-        
-        public void Update(T entity) => _dbSet.Update(entity);        
+
+        public void Update(T entity) => _dbSet.Update(entity);
     }
 }

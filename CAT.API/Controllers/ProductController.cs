@@ -9,10 +9,10 @@ namespace CAT.API.Controllers
     public class ProductController(IProductService productService) : CustomBaseController
     {
         [HttpGet]
-        public async Task<IActionResult> GetAll() => CreateActionResult(await productService.GetAllListAsync());
+        public async Task<IActionResult> GetAll(CancellationToken cancellationToken) => CreateActionResult(await productService.GetAllListAsync(cancellationToken));
 
         [HttpGet("{page:int}/{pageSize:int}")]
-        public async Task<IActionResult> GetProducts(int page, int pageSize) => CreateActionResult(await productService.GetPagedListAsync(page, pageSize));
+        public async Task<IActionResult> GetProducts(int page, int pageSize, CancellationToken cancellationToken) => CreateActionResult(await productService.GetPagedListAsync(page, pageSize, cancellationToken));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(Guid id) => CreateActionResult(await productService.GetByIdAsync(id));

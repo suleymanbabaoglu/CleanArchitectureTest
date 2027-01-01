@@ -70,17 +70,15 @@ namespace CAT.Application.Features.Products
             return ServiceResult.Success(HttpStatusCode.NoContent);
         }
 
-        public async Task<ServiceResult<List<ProductDto>>> GetAllListAsync()
+        public async Task<ServiceResult<List<ProductDto>>> GetAllListAsync(CancellationToken ct)
         {
-            var ct = new CancellationToken();
-
             var cachedProducts = await _cacheService.GetAsync<List<ProductDto>>(ProductListCacheKey, ct);
             if (cachedProducts is not null)
             {
                 return ServiceResult<List<ProductDto>>.Success(cachedProducts);
             }
 
-            var products = await _productRepository.GetAllAsync();
+            var products = await _productRepository.GetAllAsync(ct);
             var productDtos = _mapper.Map<List<ProductDto>>(products);
 
             await _cacheService.AddAsync(ProductListCacheKey, productDtos, ct, TimeSpan.FromMinutes(10));
@@ -101,9 +99,9 @@ namespace CAT.Application.Features.Products
             return ServiceResult<ProductDto?>.Success(productDto);
         }
 
-        public async Task<ServiceResult<List<ProductDto>>> GetPagedListAsync(int page, int pageSize)
+        public async Task<ServiceResult<List<ProductDto>>> GetPagedListAsync(int page, int pageSize, CancellationToken ct)
         {
-            var products = await _productRepository.GetAllPagedAsync(page, pageSize);
+            var products = await _productRepository.GetAllPagedAsync(page, pageSize, ct);
             var productDtos = _mapper.Map<List<ProductDto>>(products);
 
             return ServiceResult<List<ProductDto>>.Success(productDtos);

@@ -109,6 +109,15 @@ namespace CAT.Caching.Tests
         }
 
         [Fact]
+        public async Task GetAsync_WhenRequestCancelled_DoesNotLogAndThrows()
+        {
+            var sut = CreateSutWithBrokenCache(new OperationCanceledException("Request cancelled"));
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => sut.GetAsync<string>("Key", default));
+            Assert.Empty(_logger.ReceivedCalls());
+        }
+
+        [Fact]
         public async Task GetAsync_WhenValueWasAdded_ReturnsValue()
         {
             await _sut.AddAsync("Key", "value", default);
@@ -127,6 +136,33 @@ namespace CAT.Caching.Tests
 
             Assert.False(result);
             Assert.Single(_logger.ReceivedCalls());
+        }
+
+        [Fact]
+        public async Task AddAsync_WhenRequestCancelled_DoesNotLogAndThrows()
+        {
+            var sut = CreateSutWithBrokenCache(new OperationCanceledException("Request cancelled"));
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => sut.AddAsync("Key", "value", default));
+            Assert.Empty(_logger.ReceivedCalls());
+        }
+
+        [Fact]
+        public async Task RemoveAsync_WhenRequestCancelled_DoesNotLogAndThrows()
+        {
+            var sut = CreateSutWithBrokenCache(new OperationCanceledException("Request cancelled"));
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => sut.RemoveAsync("Key", default));
+            Assert.Empty(_logger.ReceivedCalls());
+        }
+
+        [Fact]
+        public async Task IsAddedAsync_WhenRequestCancelled_DoesNotLogAndThrows()
+        {
+            var sut = CreateSutWithBrokenCache(new OperationCanceledException("Request cancelled"));
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => sut.IsAddedAsync("Key", default));
+            Assert.Empty(_logger.ReceivedCalls());
         }
     }
 }

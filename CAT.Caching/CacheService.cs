@@ -18,9 +18,9 @@ namespace CAT.Caching
                 {
                     AbsoluteExpirationRelativeToNow = absoluteExpireTime ?? TimeSpan.FromMinutes(60),
                     SlidingExpiration = unusedExpireTime ?? TimeSpan.FromMinutes(30)
-                }, ct);                
+                }, ct);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Cache write failed for key {CacheKey}", cacheKey);
             }
@@ -34,7 +34,7 @@ namespace CAT.Caching
                 var json = await distributedCache.GetStringAsync(cacheKey, ct);
                 return json is null ? default : JsonSerializer.Deserialize<T>(json);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Cache read failed for key {CacheKey}", cacheKey);
                 return default;
@@ -48,7 +48,7 @@ namespace CAT.Caching
                 var data = await distributedCache.GetStringAsync(cacheKey, ct);
                 return data != null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Cache read failed for key {CacheKey}", cacheKey);
                 return false;
@@ -56,7 +56,7 @@ namespace CAT.Caching
         }
 
         public async Task<bool> RemoveAsync(string cacheKey, CancellationToken ct = default)
-        {           
+        {
             try
             {
                 var data = await distributedCache.GetStringAsync(cacheKey, ct);
@@ -65,7 +65,7 @@ namespace CAT.Caching
                 await distributedCache.RemoveAsync(cacheKey, ct);
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Cache remove failed for key {CacheKey}", cacheKey);
                 return false;
