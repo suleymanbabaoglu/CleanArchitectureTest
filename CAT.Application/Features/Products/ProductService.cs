@@ -2,6 +2,7 @@
 using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Contracts.ServiceBus;
+using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Products.CreateUseCase;
 using CAT.Application.Features.Products.Dto;
 using CAT.Application.Features.Products.UpdateStockUseCase;
@@ -73,12 +74,11 @@ namespace CAT.Application.Features.Products
         {
             var ct = new CancellationToken();
 
-            if (await _cacheService.IsAddedAsync(ProductListCacheKey, ct))
+            var cachedProducts = await _cacheService.GetAsync<List<ProductDto>>(ProductListCacheKey, ct);
+            if (cachedProducts is not null)
             {
-                var cachedProducts = await _cacheService.GetAsync<List<ProductDto>>(ProductListCacheKey, ct);
                 return ServiceResult<List<ProductDto>>.Success(cachedProducts);
             }
-
 
             var products = await _productRepository.GetAllAsync();
             var productDtos = _mapper.Map<List<ProductDto>>(products);

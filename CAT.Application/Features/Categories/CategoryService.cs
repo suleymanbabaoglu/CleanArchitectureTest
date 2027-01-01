@@ -54,9 +54,9 @@ namespace CAT.Application.Features.Categories
         {
             var ct = new CancellationToken();
 
-            if (await _cacheService.IsAddedAsync(CategoryListCacheKey, ct))
+            var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CategoryListCacheKey, ct);
+            if (cachedCategories is not null)
             {
-                var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CategoryListCacheKey, ct);
                 return ServiceResult<List<CategoryDto>>.Success(cachedCategories);
             }
 

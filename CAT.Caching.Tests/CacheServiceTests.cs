@@ -1,6 +1,7 @@
 ﻿using CAT.Application.Contracts.Caching;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 
@@ -11,12 +12,22 @@ namespace CAT.Caching.Tests
         private readonly IDistributedCache _cache =
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         private readonly ICacheService _sut;
+        private readonly ILogger<CacheService> _logger = Substitute.For<ILogger<CacheService>>();
 
         public CacheServiceTests()
         {
-            _sut = new CacheService(_cache);
+            _sut = new CacheService(_cache, _logger);
         }
 
+        private CacheService CreateSutWithBrokenCache(Exception exception)
+        {
+            var cache = Substitute.For<IDistributedCache>();
+            cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException<byte[]?>(exception));
+            cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException(exception));
+            return new CacheService(cache, _logger);
+        }
 
         [Fact]
         public async Task RemoveAsync_WhenKeyDoesNotExist_ReturnsFalse()
@@ -42,26 +53,25 @@ namespace CAT.Caching.Tests
         }
 
         [Fact]
-        public async Task AddAsync_WhenCacheWriteFails_ThrowsException()
+        public async Task AddAsync_WhenCacheFails_LogsAndReturnsValue()
         {
-            var cache = Substitute.For<IDistributedCache>();
-            cache.SetAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<DistributedCacheEntryOptions>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException(new InvalidOperationException("Redis is down")));
-            var sut = new CacheService(cache);
+            var sut = CreateSutWithBrokenCache(new InvalidOperationException("Redis is down"));
 
+            var result = await sut.AddAsync("Key", "value", default);
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.AddAsync("Key", "value", default));
+            Assert.Equal("value", result);
+            Assert.Single(_logger.ReceivedCalls());
         }
 
         [Fact]
-        public async Task IsAddedAsync_WhenCacheReadFails_ThrowsOriginalException()
+        public async Task IsAddedAsync_WhenCacheFails_LogsAndReturnsFalse()
         {
-            var cache = Substitute.For<IDistributedCache>();
-            cache.GetAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromException<byte[]?>(new InvalidOperationException("Redis is down")));
-            var sut = new CacheService(cache);
+            var sut = CreateSutWithBrokenCache(new InvalidOperationException("Redis is down"));
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => sut.IsAddedAsync("Key", default));
+            var result = await sut.IsAddedAsync("Key", default);
+
+            Assert.False(result);
+            Assert.Single(_logger.ReceivedCalls());
         }
 
         [Fact]
@@ -69,7 +79,7 @@ namespace CAT.Caching.Tests
         {
             // Arrange
             await _cache.SetStringAsync("Key", "value");
-            
+
             // Act
             var result = await _sut.IsAddedAsync("Key", default);
 
@@ -79,12 +89,44 @@ namespace CAT.Caching.Tests
 
         [Fact]
         public async Task IsAddedAsync_WhenKeyDoesNotExist_ReturnsFalse()
-        {            
+        {
             // Act
             var result = await _sut.IsAddedAsync("Key", default);
 
             //Assert
             Assert.False(result);
+        }
+
+        [Fact]
+        public async Task GetAsync_WhenCacheFails_LogsAndReturnsNull()
+        {
+            var sut = CreateSutWithBrokenCache(new InvalidOperationException("Redis is down"));
+
+            var result = await sut.GetAsync<string>("Key", default);
+
+            Assert.Null(result);
+            Assert.Single(_logger.ReceivedCalls());
+        }
+
+        [Fact]
+        public async Task GetAsync_WhenValueWasAdded_ReturnsValue()
+        {
+            await _sut.AddAsync("Key", "value", default);
+
+            var result = await _sut.GetAsync<string>("Key", default);
+
+            Assert.Equal("value", result);
+        }
+
+        [Fact]
+        public async Task RemoveAsync_WhenCacheFails_LogsAndReturnsFalse()
+        {
+            var sut = CreateSutWithBrokenCache(new InvalidOperationException("Redis is down"));
+
+            var result = await sut.RemoveAsync("Key", default);
+
+            Assert.False(result);
+            Assert.Single(_logger.ReceivedCalls());
         }
     }
 }

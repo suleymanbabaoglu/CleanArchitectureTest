@@ -2,8 +2,10 @@ using AutoMapper;
 using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Contracts.ServiceBus;
+using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Products;
 using CAT.Application.Features.Products.CreateUseCase;
+using CAT.Application.Features.Products.Dto;
 using CAT.Application.Features.Products.UpdateStockUseCase;
 using CAT.Application.Features.Products.UpdateUseCase;
 using CAT.Domain.Entities;
@@ -19,13 +21,13 @@ public class ProductServiceTests
     private readonly IProductRepository _repository = Substitute.For<IProductRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IMapper _mapper = Substitute.For<IMapper>();
-    private readonly ICacheService _cache = Substitute.For<ICacheService>();
+    private readonly ICacheService _cacheService = Substitute.For<ICacheService>();
     private readonly IServiceBus _bus = Substitute.For<IServiceBus>();
     private readonly ProductService _sut;
 
     public ProductServiceTests()
     {
-        _sut = new ProductService(_repository, _unitOfWork, _mapper, _cache, _bus, new CreateProductRequestValidator(_repository), new UpdateProductRequestValidator());
+        _sut = new ProductService(_repository, _unitOfWork, _mapper, _cacheService, _bus, new CreateProductRequestValidator(_repository), new UpdateProductRequestValidator());
     }
 
     private static Product CreateProduct(int stock)
@@ -86,7 +88,7 @@ public class ProductServiceTests
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, result.Status);
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -135,7 +137,7 @@ public class ProductServiceTests
 
         // Assert        
         Assert.Equal(HttpStatusCode.Created, result.Status);
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -152,7 +154,7 @@ public class ProductServiceTests
 
         // Assert        
         Assert.Equal(HttpStatusCode.NoContent, result.Status);
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -200,7 +202,7 @@ public class ProductServiceTests
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, result.Status);
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -264,7 +266,7 @@ public class ProductServiceTests
         await _sut.IncreaseStockAsync(product.Id, 5);
 
         // Assert  
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -309,7 +311,7 @@ public class ProductServiceTests
         await _sut.DecreaseStockAsync(product.Id, 5);
 
         // Assert  
-        await _cache.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
+        await _cacheService.Received(1).RemoveAsync(ProductListCacheKey, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -367,11 +369,53 @@ public class ProductServiceTests
     public async Task IncreaseStockAsync_WhenResultOverflows_ThrowsAndDoesNotSave()
     {
         //Arrange
-        var product = CreateProduct(int.MaxValue); 
+        var product = CreateProduct(int.MaxValue);
         _repository.GetByIdAsync(product.Id).Returns(product);
 
         // Act & Assert
         await Assert.ThrowsAsync<OverflowException>(() => _sut.IncreaseStockAsync(product.Id, 1));
         await _unitOfWork.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetAllListAsync_WhenCacheReadReturnsNull_ReadsFromRepository()
+    {
+        _cacheService.IsAddedAsync("ProductListCacheKey", Arg.Any<CancellationToken>()).Returns(true);
+        // Arrange
+        var dtos = new List<ProductDto>();
+        _cacheService.GetAsync<List<ProductDto>>("ProductListCacheKey", Arg.Any<CancellationToken>())
+            .Returns((List<ProductDto>?)null);
+        _mapper.Map<List<ProductDto>>(Arg.Any<object>()).Returns(dtos);
+
+        // Act
+        var result = await _sut.GetAllListAsync();
+
+        // Assert
+        Assert.Same(dtos, result.Data);
+    }
+
+    [Fact]
+    public async Task GetAllListAsync_WhenCacheHasList_ReturnsCachedListWithoutReadingRepository()
+    {
+        _cacheService.IsAddedAsync("ProductListCacheKey", Arg.Any<CancellationToken>()).Returns(true);
+        var cached = new List<ProductDto> {
+            new (Guid.NewGuid(), "Product1", 10, 5, Guid.NewGuid()),
+            new (Guid.NewGuid(), "Product2", 10, 5, Guid.NewGuid()),
+            new (Guid.NewGuid(), "Product3", 10, 5, Guid.NewGuid()),
+            new (Guid.NewGuid(), "Product4", 10, 5, Guid.NewGuid()),
+            new (Guid.NewGuid(), "Product5", 10, 5, Guid.NewGuid()),
+        };
+        // Arrange
+        var dtos = new List<ProductDto>();
+        _cacheService.GetAsync<List<ProductDto>>("ProductListCacheKey", Arg.Any<CancellationToken>())
+            .Returns(cached);
+        _mapper.Map<List<ProductDto>>(Arg.Any<object>()).Returns(dtos);
+
+        // Act
+        var result = await _sut.GetAllListAsync();
+
+        // Assert
+        Assert.Same(cached, result.Data);
+        await _repository.DidNotReceive().GetAllAsync();
     }
 }

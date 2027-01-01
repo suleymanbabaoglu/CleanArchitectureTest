@@ -3,6 +3,7 @@ using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Features.Categories;
 using CAT.Application.Features.Categories.CreateUseCase;
+using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Categories.UpdateUseCase;
 using CAT.Domain.Entities;
 using NSubstitute;
@@ -147,6 +148,22 @@ namespace CAT.Application.Tests.Features.Categories
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, result.Status);
+        }
+
+        [Fact]
+        public async Task GetAllListAsync_WhenCacheReadReturnsNull_ReadsFromRepository()
+        {
+            // Arrange
+            var dtos = new List<CategoryDto>();
+            _cacheService.GetAsync<List<CategoryDto>>("CategoryListCacheKey", Arg.Any<CancellationToken>())
+                .Returns((List<CategoryDto>?)null);
+            _mapper.Map<List<CategoryDto>>(Arg.Any<object>()).Returns(dtos);
+
+            // Act
+            var result = await _sut.GetAllListAsync();
+
+            // Assert
+            Assert.Same(dtos, result.Data);
         }
     }
 }
