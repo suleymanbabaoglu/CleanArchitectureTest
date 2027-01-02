@@ -2,7 +2,6 @@ using AutoMapper;
 using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Contracts.ServiceBus;
-using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Products;
 using CAT.Application.Features.Products.CreateUseCase;
 using CAT.Application.Features.Products.Dto;
@@ -379,8 +378,7 @@ public class ProductServiceTests
 
     [Fact]
     public async Task GetAllListAsync_WhenCacheReadReturnsNull_ReadsFromRepository()
-    {
-        _cacheService.IsAddedAsync("ProductListCacheKey", Arg.Any<CancellationToken>()).Returns(true);
+    {        
         // Arrange
         var dtos = new List<ProductDto>();
         _cacheService.GetAsync<List<ProductDto>>("ProductListCacheKey", Arg.Any<CancellationToken>())
@@ -396,8 +394,7 @@ public class ProductServiceTests
 
     [Fact]
     public async Task GetAllListAsync_WhenCacheHasList_ReturnsCachedListWithoutReadingRepository()
-    {
-        _cacheService.IsAddedAsync("ProductListCacheKey", Arg.Any<CancellationToken>()).Returns(true);
+    {      
         var cached = new List<ProductDto> {
             new (Guid.NewGuid(), "Product1", 10, 5, Guid.NewGuid()),
             new (Guid.NewGuid(), "Product2", 10, 5, Guid.NewGuid()),

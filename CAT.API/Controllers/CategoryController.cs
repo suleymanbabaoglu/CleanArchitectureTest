@@ -8,7 +8,7 @@ namespace CAT.API.Controllers
     public class CategoryController(ICategoryService categoryService) : CustomBaseController
     {
         [HttpGet]
-        public async Task<IActionResult> GetCategories() => CreateActionResult(await categoryService.GetAllListAsync());
+        public async Task<IActionResult> GetCategories(CancellationToken cancellationToken) => CreateActionResult(await categoryService.GetAllListAsync(cancellationToken));
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetCategoryById(Guid id) => CreateActionResult(await categoryService.GetByIdAsync(id));

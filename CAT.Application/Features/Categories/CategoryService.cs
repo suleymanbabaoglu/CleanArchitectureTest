@@ -4,7 +4,6 @@ using CAT.Application.Contracts.Persistence;
 using CAT.Application.Features.Categories.CreateUseCase;
 using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Categories.UpdateUseCase;
-using CAT.Application.Features.Products.Dto;
 using CAT.Domain.Entities;
 using System.Net;
 
@@ -18,7 +17,7 @@ namespace CAT.Application.Features.Categories
         private readonly ICacheService _cacheService = cacheService;
 
         private const string CategoryListCacheKey = "CategoryListCacheKey";
-        private Task ClearCategoryListCacheAsync() => _cacheService.RemoveAsync(CategoryListCacheKey, CancellationToken.None);
+        private Task<bool> ClearCategoryListCacheAsync() => _cacheService.RemoveAsync(CategoryListCacheKey, CancellationToken.None);
 
         public async Task<ServiceResult<Guid>> CreateAsync(CreateCategoryRequest createRequest)
         {
@@ -50,10 +49,8 @@ namespace CAT.Application.Features.Categories
             return ServiceResult.Success();
         }
 
-        public async Task<ServiceResult<List<CategoryDto>>> GetAllListAsync()
+        public async Task<ServiceResult<List<CategoryDto>>> GetAllListAsync(CancellationToken ct)
         {
-            var ct = new CancellationToken();
-
             var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CategoryListCacheKey, ct);
             if (cachedCategories is not null)
             {
@@ -108,6 +105,13 @@ namespace CAT.Application.Features.Categories
             if (!isCategoryExists)
             {
                 return ServiceResult.Fail("Category not found", HttpStatusCode.NotFound);
+            }
+
+            var anyCategoryWithSameName = await _categoryRepository.AnyAsync(c => c.Name == updateRequest.Name && c.Id != categoryId);
+
+            if (anyCategoryWithSameName)
+            {
+                return ServiceResult.Fail("A category with the same name already exists", HttpStatusCode.Conflict);
             }
 
             var category = _mapper.Map<Category>(updateRequest);

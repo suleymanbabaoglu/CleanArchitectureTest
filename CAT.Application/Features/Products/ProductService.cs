@@ -2,7 +2,6 @@
 using CAT.Application.Contracts.Caching;
 using CAT.Application.Contracts.Persistence;
 using CAT.Application.Contracts.ServiceBus;
-using CAT.Application.Features.Categories.Dto;
 using CAT.Application.Features.Products.CreateUseCase;
 using CAT.Application.Features.Products.Dto;
 using CAT.Application.Features.Products.UpdateStockUseCase;
@@ -27,6 +26,7 @@ namespace CAT.Application.Features.Products
         private readonly IValidator<UpdateProductRequest> _updateProductValidator = updateValidator;
 
         private const string ProductListCacheKey = "ProductListCacheKey";
+        private Task<bool> ClearProductListCacheAsync() => _cacheService.RemoveAsync(ProductListCacheKey, CancellationToken.None);
 
         public async Task<ServiceResult<CreateProductResponse>> CreateAsync(CreateProductRequest createRequest)
         {
@@ -218,8 +218,6 @@ namespace CAT.Application.Features.Products
         }
 
         private static List<string> GetErrorMessages(ValidationResult result) =>
-            result.Errors.Select(e => e.ErrorMessage).ToList();
-
-        private Task ClearProductListCacheAsync() => _cacheService.RemoveAsync(ProductListCacheKey, CancellationToken.None);
+            result.Errors.Select(e => e.ErrorMessage).ToList();              
     }
 }

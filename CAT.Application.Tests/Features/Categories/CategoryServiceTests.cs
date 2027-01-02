@@ -27,14 +27,20 @@ namespace CAT.Application.Tests.Features.Categories
 
         private void SetupCategoryExists(bool exists) => _repository.AnyAsync(Arg.Any<Expression<Func<Category, bool>>>()).Returns(exists);
 
+        // Runs the condition sent by the service against the given categories.
+        private void SetupCategories(params Category[] categories) =>
+            _repository.AnyAsync(Arg.Any<Expression<Func<Category, bool>>>())
+                .Returns(call => categories.Any(call.Arg<Expression<Func<Category, bool>>>().Compile()));
+
         [Fact]
         public async Task UpdateAsync_WhenCategoryExists_SavesAndReturnsNoContent()
         {
             // Arrange
             var request = new UpdateCategoryRequest("Cat1");
-            var category = new Category { Id = Guid.NewGuid(), Name = request.Name };
-            SetupCategoryExists(true);
-            _mapper.Map<Category>(request).Returns(category);
+            var category = new Category { Id = Guid.NewGuid(), Name = "OldName" };
+            var otherCategory = new Category { Id = Guid.NewGuid(), Name = "OtherName" };
+            SetupCategories(category, otherCategory);
+            _mapper.Map<Category>(request).Returns(new Category { Name = request.Name });
 
             // Act
             var result = await _sut.UpdateAsync(category.Id, request);
@@ -45,16 +51,50 @@ namespace CAT.Application.Tests.Features.Categories
         }
 
         [Fact]
+        public async Task UpdateAsync_WhenNameIsNotChanged_SavesAndReturnsNoContent()
+        {
+            // Arrange
+            var request = new UpdateCategoryRequest("Cat1");
+            var category = new Category { Id = Guid.NewGuid(), Name = "Cat1" };
+            SetupCategories(category);
+            _mapper.Map<Category>(request).Returns(new Category { Name = request.Name });
+
+            // Act
+            var result = await _sut.UpdateAsync(category.Id, request);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.NoContent, result.Status);
+            await _unitOfWork.Received(1).SaveChangesAsync();
+        }
+
+        [Fact]
+        public async Task UpdateAsync_WhenAnotherCategoryHasSameName_ReturnsConflict()
+        {
+            // Arrange
+            var request = new UpdateCategoryRequest("Cat1");
+            var category = new Category { Id = Guid.NewGuid(), Name = "OldName" };
+            var otherCategory = new Category { Id = Guid.NewGuid(), Name = request.Name };
+            SetupCategories(category, otherCategory);
+            _mapper.Map<Category>(request).Returns(new Category { Name = request.Name });
+
+            // Act
+            var result = await _sut.UpdateAsync(category.Id, request);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Conflict, result.Status);
+            await _unitOfWork.DidNotReceive().SaveChangesAsync();
+        }
+
+        [Fact]
         public async Task UpdateAsync_WhenCategoryDoesNotExist_ReturnsNotFound()
         {
             // Arrange
             var request = new UpdateCategoryRequest("Cat1");
-            var category = new Category { Id = Guid.NewGuid(), Name = request.Name };
-            SetupCategoryExists(false);
-            _mapper.Map<Category>(request).Returns(category);
+            SetupCategories();
+            _mapper.Map<Category>(request).Returns(new Category { Name = request.Name });
 
             // Act
-            var result = await _sut.UpdateAsync(category.Id, request);
+            var result = await _sut.UpdateAsync(Guid.NewGuid(), request);
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, result.Status);
@@ -66,9 +106,9 @@ namespace CAT.Application.Tests.Features.Categories
         {
             // Arrange
             var request = new UpdateCategoryRequest("Cat1");
-            var category = new Category { Id = Guid.NewGuid(), Name = request.Name };
-            SetupCategoryExists(true);
-            _mapper.Map<Category>(request).Returns(category);
+            var category = new Category { Id = Guid.NewGuid(), Name = "OldName" };
+            SetupCategories(category);
+            _mapper.Map<Category>(request).Returns(new Category { Name = request.Name });
 
             // Act
             await _sut.UpdateAsync(category.Id, request);
@@ -160,10 +200,68 @@ namespace CAT.Application.Tests.Features.Categories
             _mapper.Map<List<CategoryDto>>(Arg.Any<object>()).Returns(dtos);
 
             // Act
-            var result = await _sut.GetAllListAsync();
+            var result = await _sut.GetAllListAsync(CancellationToken.None);
 
             // Assert
             Assert.Same(dtos, result.Data);
+        }
+
+        [Fact]
+        public async Task GetAllListAsync_WhenCacheHasList_PassesTokenToCacheRead()
+        {
+            // Arrange 
+            _cacheService.GetAsync<List<CategoryDto>>("CategoryListCacheKey", Arg.Any<CancellationToken>())
+         .Returns(new List<CategoryDto>());
+            using var cts = new CancellationTokenSource();
+
+            // Act
+            var result = await _sut.GetAllListAsync(cts.Token);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, result.Status);
+            await _cacheService.Received(1).GetAsync<List<CategoryDto>>("CategoryListCacheKey", cts.Token);
+        }
+
+        [Fact]
+        public async Task GetAllListAsync_WhenCacheHasNoList_PassesTokenToRepositoryAndCacheWrite()
+        {
+            // Arrange 
+            _cacheService.GetAsync<List<CategoryDto>>("CategoryListCacheKey", Arg.Any<CancellationToken>())
+         .Returns((List<CategoryDto>?)null);
+            using var cts = new CancellationTokenSource();
+
+            // Act
+            var result = await _sut.GetAllListAsync(cts.Token);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, result.Status);
+            await _repository.Received(1).GetAllAsync(cts.Token);
+            await _cacheService.Received(1).AddAsync("CategoryListCacheKey", Arg.Any<List<CategoryDto>>(), cts.Token, Arg.Any<TimeSpan>());
+        }
+
+        [Fact]
+        public async Task GetAllListAsync_WhenCacheHasList_ReturnsCachedListWithoutReadingRepository()
+        {
+            // Arrange
+            var cached = new List<CategoryDto> {
+            new (Guid.NewGuid(), "Category1"),
+            new (Guid.NewGuid(), "Category2"),
+            new (Guid.NewGuid(), "Category3"),
+            new (Guid.NewGuid(), "Category4"),
+            new (Guid.NewGuid(), "Category5"),
+            };
+
+            var dtos = new List<CategoryDto>();
+            _cacheService.GetAsync<List<CategoryDto>>("CategoryListCacheKey", Arg.Any<CancellationToken>())
+                .Returns(cached);
+            _mapper.Map<List<CategoryDto>>(Arg.Any<object>()).Returns(dtos);
+
+            // Act
+            var result = await _sut.GetAllListAsync(CancellationToken.None);
+
+            // Assert
+            Assert.Same(cached, result.Data);
+            await _repository.DidNotReceive().GetAllAsync(Arg.Any<CancellationToken>());
         }
     }
 }
